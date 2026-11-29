@@ -9,43 +9,44 @@ struct SuperuserView: View {
         ("Shizuku", "moe.shizuku.privileged.api", .blue, true),
         ("MT 管理器", "bin.mt.plus", .orange, true),
         ("Scene5", "com.omarea.vtools", .teal, false),
-        ("Shizuku (demo)", "moe.shizuku.privileged.api", .indigo, false),
+        ("Icebox", "com.catchingnow.icebox", .indigo, false),
     ]
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            PageHeader(title: "超级用户")
             ScrollView {
                 VStack(spacing: 12) {
                     ForEach(apps.indices, id: \.self) { i in
-                        HStack(spacing: 12) {
+                        HStack(spacing: 14) {
                             Circle()
                                 .fill(apps[i].color)
-                                .frame(width: 44, height: 44)
+                                .frame(width: 46, height: 46)
                                 .overlay(
                                     Text(String(apps[i].name.prefix(1)))
                                         .foregroundStyle(.white)
-                                        .font(.headline)
+                                        .font(.system(size: 19, weight: .semibold))
                                 )
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(apps[i].name).font(.headline)
+                                Text(apps[i].name)
+                                    .font(.system(size: 16, weight: .medium))
                                 Text(apps[i].pkg)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(labelGray)
                             }
                             Spacer()
                             Toggle("", isOn: $apps[i].on)
                                 .labelsHidden()
                                 .tint(magiskBlue)
                         }
-                        .padding()
+                        .padding(16)
                         .background(cardGray)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
                     }
                 }
-                .padding()
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
             }
-            .navigationTitle("超级用户")
-            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }
@@ -54,6 +55,7 @@ struct SuperuserView: View {
 
 struct LogView: View {
     @State private var tab = 0
+    @State private var showDemoAlert = false
 
     private let magiskLog = [
         "11-29 22:47:01.123  1024  1024 I Magisk  : Magisk 30.7 (30700) daemon started",
@@ -70,36 +72,76 @@ struct LogView: View {
         "11-29 22:47:03.334  1024  1024 I Magisk  : * All done",
     ]
 
-    private let suLog = [
-        "11-29 22:48:10  Termux  Grant",
-        "11-29 22:48:12  Aurora Store  Grant",
-        "11-29 22:48:15  Shizuku  Grant",
-        "11-29 22:48:20  Unknown App  Deny",
-        "11-29 22:48:25  MT 管理器  Grant",
+    private let suLog: [(app: String, action: String, time: String)] = [
+        ("Termux", "Grant", "22:48:10"),
+        ("Aurora Store", "Grant", "22:48:12"),
+        ("Shizuku", "Grant", "22:48:15"),
+        ("Unknown App", "Deny", "22:48:20"),
+        ("MT 管理器", "Grant", "22:48:25"),
     ]
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                Picker("", selection: $tab) {
-                    Text("Magisk").tag(0)
-                    Text("超级用户").tag(1)
+        VStack(spacing: 0) {
+            PageHeader(title: "日志", trailing: ["square.and.arrow.down"]) { _ in
+                showDemoAlert = true
+            }
+            // 文字页签
+            HStack(spacing: 0) {
+                ForEach(["Magisk", "超级用户"].indices, id: \.self) { i in
+                    Button { tab = i } label: {
+                        VStack(spacing: 8) {
+                            Text(["Magisk", "超级用户"][i])
+                                .font(.system(size: 15, weight: tab == i ? .semibold : .regular))
+                                .foregroundStyle(tab == i ? magiskBlue : labelGray)
+                            Rectangle()
+                                .fill(tab == i ? magiskBlue : Color.clear)
+                                .frame(height: 2)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
                 }
-                .pickerStyle(.segmented)
-                .padding()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(tab == 0 ? magiskLog : suLog, id: \.self) { line in
+            }
+            .padding(.top, 4)
+            Divider()
+
+            ScrollView {
+                if tab == 0 {
+                    VStack(alignment: .leading, spacing: 7) {
+                        ForEach(magiskLog, id: \.self) { line in
                             Text(line)
-                                .font(.system(.caption, design: .monospaced))
+                                .font(.system(size: 11, design: .monospaced))
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
-                    .padding(.horizontal)
+                    .padding(16)
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("2026年11月29日")
+                            .font(.system(size: 15, weight: .semibold))
+                        ForEach(suLog, id: \.time) { e in
+                            HStack {
+                                Text(e.app)
+                                Spacer()
+                                Text(e.action)
+                                    .foregroundStyle(e.action == "Grant" ? magiskBlue : uninstallRed)
+                                Text(e.time)
+                                    .foregroundStyle(labelGray)
+                                    .font(.system(size: 12))
+                            }
+                            .font(.system(size: 14))
+                            .padding(12)
+                            .background(cardGray)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                    }
+                    .padding(16)
                 }
             }
-            .navigationTitle("日志")
-            .navigationBarTitleDisplayMode(.inline)
+        }
+        .alert("演示 UI", isPresented: $showDemoAlert) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text("这是仿 Magisk 界面的演示，没有实际功能。")
         }
     }
 }
@@ -120,71 +162,90 @@ struct ModulesView: View {
     @State private var showDemoAlert = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 14) {
-                    Button { showDemoAlert = true } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "shippingbox")
-                            Text("从本地安装")
-                        }
-                        .foregroundStyle(magiskBlue)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                    }
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(magiskBlue, lineWidth: 1)
-                    )
-
-                    Text("当前")
-                        .font(.title3.bold())
-                        .foregroundStyle(magiskBlue)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                    ForEach(modules.indices, id: \.self) { i in
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(alignment: .top) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(modules[i].name).font(.headline)
-                                    Text("\(modules[i].version)，作者 \(modules[i].author)")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Toggle("", isOn: $modules[i].on)
-                                    .labelsHidden()
-                                    .tint(magiskBlue)
-                            }
-                            Text(modules[i].desc)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            HStack {
-                                Spacer()
-                                Button { showDemoAlert = true } label: {
-                                    HStack(spacing: 4) {
-                                        Text("移除")
-                                        Image(systemName: "trash")
-                                    }
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                        .padding()
-                        .background(cardGray)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                    }
+        ZStack(alignment: .bottomTrailing) {
+            VStack(spacing: 0) {
+                PageHeader(title: "模块", trailing: ["cylinder.split.1x2"]) { _ in
+                    showDemoAlert = true
                 }
-                .padding()
+                ScrollView {
+                    VStack(spacing: 14) {
+                        Button { showDemoAlert = true } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "shippingbox")
+                                Text("从本地安装")
+                            }
+                            .font(.system(size: 15))
+                            .foregroundStyle(magiskBlue)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(Color.white)
+                        }
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10)
+                                .stroke(magiskBlue, lineWidth: 1)
+                        )
+
+                        Text("当前")
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(magiskBlue)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                        ForEach(modules.indices, id: \.self) { i in
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .top) {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(modules[i].name)
+                                            .font(.system(size: 16, weight: .semibold))
+                                        Text("\(modules[i].version)，作者 \(modules[i].author)")
+                                            .font(.system(size: 12))
+                                            .foregroundStyle(labelGray)
+                                    }
+                                    Spacer()
+                                    Toggle("", isOn: $modules[i].on)
+                                        .labelsHidden()
+                                        .tint(magiskBlue)
+                                }
+                                Text(modules[i].desc)
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(labelGray)
+                                HStack {
+                                    Spacer()
+                                    Button { showDemoAlert = true } label: {
+                                        HStack(spacing: 4) {
+                                            Text("移除")
+                                            Image(systemName: "trash")
+                                        }
+                                        .font(.system(size: 14))
+                                        .foregroundStyle(labelGray)
+                                    }
+                                }
+                            }
+                            .padding(16)
+                            .background(cardGray)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 90)
+                }
             }
-            .navigationTitle("模块")
-            .navigationBarTitleDisplayMode(.inline)
-            .alert("演示 UI", isPresented: $showDemoAlert) {
-                Button("好", role: .cancel) {}
-            } message: {
-                Text("这是仿 Magisk 界面的演示，没有实际功能。")
+            // 搜索悬浮按钮
+            Button { showDemoAlert = true } label: {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(magiskBlue)
+                    .frame(width: 56, height: 56)
+                    .background(Color.white)
+                    .clipShape(Circle())
+                    .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
             }
+            .padding(20)
+        }
+        .alert("演示 UI", isPresented: $showDemoAlert) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text("这是仿 Magisk 界面的演示，没有实际功能。")
         }
     }
 }
