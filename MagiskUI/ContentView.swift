@@ -179,20 +179,15 @@ struct HomeView: View {
                             .foregroundStyle(labelGray)
                         HStack {
                             Spacer()
-                            // Patreon 标记：竖条 + 圆
-                            HStack(spacing: 5) {
-                                Rectangle()
-                                    .fill(Color(red: 0.38, green: 0.38, blue: 0.38))
-                                    .frame(width: 5, height: 26)
-                                Circle()
-                                    .fill(Color(red: 0.38, green: 0.38, blue: 0.38))
-                                    .frame(width: 22, height: 22)
-                            }
+                            Image("PatreonLogo")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(height: 26)
                             Spacer()
-                            Text("P")
-                                .font(.system(size: 27, weight: .heavy))
-                                .italic()
-                                .foregroundStyle(Color(red: 0.38, green: 0.38, blue: 0.38))
+                            Image("PayPalLogo")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(height: 26)
                             Spacer()
                         }
                         .padding(.top, 6)
@@ -205,10 +200,14 @@ struct HomeView: View {
                         HStack(spacing: 18) {
                             Text("@topjohnwu")
                                 .font(.system(size: 15))
-                            Image(systemName: "bird.fill")
-                                .font(.system(size: 22))
-                            Image(systemName: "cat.fill")
-                                .font(.system(size: 22))
+                            Image("TwitterLogo")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(height: 24)
+                            Image("GitHubLogo")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(height: 24)
                         }
                     }
                 }
