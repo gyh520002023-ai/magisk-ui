@@ -267,6 +267,7 @@ struct HomeView: View {
                         }
                     }
                     .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background(cardGray)
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
@@ -363,15 +364,18 @@ struct InstallView: View {
                         }
                     }
                     Spacer()
-                    Button("下一步") {
+                    Button {
                         withAnimation(.easeInOut(duration: 0.25)) { step = 1 }
                         startInstall()
+                    } label: {
+                        Text("下一步")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(magiskBlue)
+                            .foregroundStyle(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .contentShape(RoundedRectangle(cornerRadius: 10))
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 13)
-                    .background(magiskBlue)
-                    .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
                 } else {
                     ProgressView(value: progress)
                         .tint(magiskBlue)
@@ -393,20 +397,26 @@ struct InstallView: View {
                             .font(.system(size: 14))
                             .foregroundStyle(labelGray)
                         HStack(spacing: 12) {
-                            Button("稍后") { dismiss() }
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 13)
-                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(magiskBlue, lineWidth: 1))
-                                .foregroundStyle(magiskBlue)
-                            Button("重启") {
+                            Button { dismiss() } label: {
+                                Text("稍后")
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 13)
+                                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(magiskBlue, lineWidth: 1))
+                                    .foregroundStyle(magiskBlue)
+                                    .contentShape(RoundedRectangle(cornerRadius: 10))
+                            }
+                            Button {
                                 dismiss()
                                 toast.show("正在重启…（演示）")
+                            } label: {
+                                Text("重启")
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 13)
+                                    .background(magiskBlue)
+                                    .foregroundStyle(.white)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    .contentShape(RoundedRectangle(cornerRadius: 10))
                             }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 13)
-                            .background(magiskBlue)
-                            .foregroundStyle(.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
                         }
                     }
                 }
@@ -459,6 +469,7 @@ struct UninstallView: View {
                             .background(uninstallRed)
                             .foregroundStyle(.white)
                             .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .contentShape(RoundedRectangle(cornerRadius: 10))
                     }
                     Button { startUninstall() } label: {
                         Text("恢复镜像")
@@ -466,6 +477,7 @@ struct UninstallView: View {
                             .padding(.vertical, 13)
                             .overlay(RoundedRectangle(cornerRadius: 10).stroke(uninstallRed, lineWidth: 1))
                             .foregroundStyle(uninstallRed)
+                            .contentShape(RoundedRectangle(cornerRadius: 10))
                     }
                     Spacer()
                 } else if step == 1 {
@@ -483,12 +495,15 @@ struct UninstallView: View {
                     Text("重启设备后生效。")
                         .foregroundStyle(labelGray)
                     Spacer()
-                    Button("完成") { dismiss() }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 13)
-                        .background(magiskBlue)
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    Button { dismiss() } label: {
+                        Text("完成")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(magiskBlue)
+                            .foregroundStyle(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .contentShape(RoundedRectangle(cornerRadius: 10))
+                    }
                 }
             }
             .padding(20)

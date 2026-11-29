@@ -615,16 +615,19 @@ struct ModuleInstallView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Spacer()
-                Button(finished ? "完成" : "请稍候") {
+                Button {
                     dismiss()
                     if finished { onDone(moduleName) }
+                } label: {
+                    Text(finished ? "完成" : "请稍候")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .background(finished ? magiskBlue : Color.gray.opacity(0.3))
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .contentShape(RoundedRectangle(cornerRadius: 10))
                 }
                 .disabled(!finished)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 13)
-                .background(finished ? magiskBlue : Color.gray.opacity(0.3))
-                .foregroundStyle(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
             }
             .padding(20)
             .navigationTitle(isUpdate ? "更新模块" : "安装模块")
@@ -803,15 +806,18 @@ struct CustomChannelView: View {
                 .padding(12)
                 .background(cardGray)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
-            Button("保存") {
+            Button {
                 toast.show(url.isEmpty ? "已恢复默认通道" : "自定义通道已保存")
                 dismiss()
+            } label: {
+                Text("保存")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .background(magiskBlue)
+                    .foregroundStyle(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .contentShape(RoundedRectangle(cornerRadius: 10))
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 13)
-            .background(magiskBlue)
-            .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
             Spacer()
         }
         .padding(20)
@@ -898,19 +904,22 @@ struct HideAppView: View {
                             .foregroundStyle(labelGray)
                     }
                 }
-                Button("隐藏") {
+                Button {
                     working = true
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         dismiss()
                         toast.show("已隐藏为「\(name)」并创建快捷方式（演示）")
                     }
+                } label: {
+                    Text("隐藏")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .background(working || name.isEmpty ? Color.gray.opacity(0.3) : magiskBlue)
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .contentShape(RoundedRectangle(cornerRadius: 10))
                 }
                 .disabled(working || name.isEmpty)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 13)
-                .background(working || name.isEmpty ? Color.gray.opacity(0.3) : magiskBlue)
-                .foregroundStyle(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
                 Spacer()
             }
             .padding(20)
