@@ -62,7 +62,7 @@ struct PageHeader: View {
     var body: some View {
         HStack {
             Text(title)
-                .font(.system(size: 26, weight: .bold))
+                .font(.system(size: 24, weight: .bold))
             Spacer()
             ForEach(trailing.indices, id: \.self) { i in
                 Button { onTap(i) } label: {
@@ -88,7 +88,7 @@ struct HomeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PageHeader(title: "主页", trailing: ["arrow.clockwise", "gearshape.fill"]) { i in
+            PageHeader(title: "主页", trailing: ["arrow.clockwise", "gearshape"]) { i in
                 if i == 0 { showDemoAlert = true } else { showSettings = true }
             }
             ScrollView {
@@ -96,11 +96,11 @@ struct HomeView: View {
                     if showBanner {
                         HStack(alignment: .center, spacing: 12) {
                             Text("仅从官方 GitHub 页面下载 Magisk。未知来源的文件可能具有恶意行为！")
-                                .font(.system(size: 15))
+                                .font(.system(size: 14))
                                 .foregroundStyle(.white)
                             Spacer()
                             Button("不再显示") { showBanner = false }
-                                .font(.system(size: 15))
+                                .font(.system(size: 14))
                                 .foregroundStyle(.white)
                         }
                         .padding(16)
@@ -110,13 +110,13 @@ struct HomeView: View {
 
                     // Magisk 卡片
                     card {
-                        HStack(spacing: 14) {
+                        HStack(spacing: 12) {
                             Image("MagiskLogo")
                                 .resizable()
                                 .scaledToFit()
-                                .frame(width: 46, height: 46)
+                                .frame(width: 40, height: 40)
                             Text("Magisk")
-                                .font(.system(size: 24, weight: .medium))
+                                .font(.system(size: 21, weight: .medium))
                                 .foregroundStyle(magiskBlue)
                             Spacer()
                             installButton
@@ -130,13 +130,18 @@ struct HomeView: View {
 
                     // App 卡片
                     card {
-                        HStack(spacing: 14) {
-                            Image(systemName: "iphone.gen3")
-                                .font(.system(size: 36, weight: .light))
-                                .foregroundStyle(magiskBlue)
-                                .frame(width: 46, height: 46)
+                        HStack(spacing: 12) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 5)
+                                    .stroke(magiskBlue, lineWidth: 2)
+                                    .frame(width: 24, height: 38)
+                                Image(systemName: "gearshape.fill")
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(magiskBlue)
+                            }
+                            .frame(width: 40, height: 40)
                             Text("App")
-                                .font(.system(size: 24, weight: .medium))
+                                .font(.system(size: 21, weight: .medium))
                                 .foregroundStyle(magiskBlue)
                             Spacer()
                             installButton
@@ -168,7 +173,7 @@ struct HomeView: View {
                     // 支持开发
                     card {
                         Text("支持开发")
-                            .font(.system(size: 22, weight: .bold))
+                            .font(.system(size: 20, weight: .bold))
                         Text("Magisk 将一直保持免费且开源，向开发者捐赠以表示支持。")
                             .font(.system(size: 14))
                             .foregroundStyle(labelGray)
@@ -177,17 +182,17 @@ struct HomeView: View {
                             // Patreon 标记：竖条 + 圆
                             HStack(spacing: 5) {
                                 Rectangle()
-                                    .fill(Color(red: 0.25, green: 0.25, blue: 0.25))
-                                    .frame(width: 7, height: 34)
+                                    .fill(Color(red: 0.38, green: 0.38, blue: 0.38))
+                                    .frame(width: 5, height: 26)
                                 Circle()
-                                    .fill(Color(red: 0.25, green: 0.25, blue: 0.25))
-                                    .frame(width: 30, height: 30)
+                                    .fill(Color(red: 0.38, green: 0.38, blue: 0.38))
+                                    .frame(width: 22, height: 22)
                             }
                             Spacer()
                             Text("P")
-                                .font(.system(size: 36, weight: .heavy))
+                                .font(.system(size: 27, weight: .heavy))
                                 .italic()
-                                .foregroundStyle(Color(red: 0.25, green: 0.25, blue: 0.25))
+                                .foregroundStyle(Color(red: 0.38, green: 0.38, blue: 0.38))
                             Spacer()
                         }
                         .padding(.top, 6)
@@ -196,7 +201,7 @@ struct HomeView: View {
                     // 关注我们
                     card {
                         Text("关注我们")
-                            .font(.system(size: 22, weight: .bold))
+                            .font(.system(size: 20, weight: .bold))
                         HStack(spacing: 18) {
                             Text("@topjohnwu")
                                 .font(.system(size: 15))
@@ -223,34 +228,36 @@ struct HomeView: View {
     private var installButton: some View {
         Button { showDemoAlert = true } label: {
             HStack(spacing: 5) {
-                Image(systemName: "square.and.arrow.down")
-                    .font(.system(size: 19))
+                Image(systemName: "tray.and.arrow.down")
+                    .font(.system(size: 18))
                 Text("安装")
-                    .font(.system(size: 16))
+                    .font(.system(size: 15))
             }
             .foregroundStyle(magiskBlue)
         }
     }
 
     private func infoRows(_ rows: [(String, String)]) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 3) {
             ForEach(rows, id: \.0) { row in
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     Text(row.0)
                         .foregroundStyle(labelGray)
-                        .frame(width: 58, alignment: .leading)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .frame(width: 72, alignment: .leading)
                     Text(row.1)
                 }
-                .font(.system(size: 15))
+                .font(.system(size: 14))
             }
         }
-        .padding(.leading, 60)
+        .padding(.leading, 52)
     }
 
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 14) { content() }
+        VStack(alignment: .leading, spacing: 12) { content() }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
+            .padding(16)
             .background(cardGray)
             .clipShape(RoundedRectangle(cornerRadius: 16))
     }
