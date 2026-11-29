@@ -1,62 +1,80 @@
 import SwiftUI
 
-// 仿 Magisk 的 iOS UI 演示（纯界面，假数据，无任何实际功能）
+let magiskBlue = Color(red: 0.13, green: 0.59, blue: 0.95)
+let bannerBlue = Color(red: 0.31, green: 0.66, blue: 0.91)
+let cardGray = Color(red: 0.96, green: 0.96, blue: 0.96)
+let labelGray = Color(red: 0.46, green: 0.46, blue: 0.46)
+let uninstallRed = Color(red: 0.76, green: 0.09, blue: 0.36)
 
-let magiskBlue = Color(red: 0.13, green: 0.59, blue: 0.95)      // #2196F3
-let bannerBlue = Color(red: 0.31, green: 0.66, blue: 0.91)      // #4FA8E9
-let cardGray = Color(red: 0.96, green: 0.96, blue: 0.96)        // #F5F5F5
-let labelGray = Color(red: 0.46, green: 0.46, blue: 0.46)       // #757575
-let uninstallRed = Color(red: 0.76, green: 0.09, blue: 0.36)    // #C2185C
+// MARK: - 主框架
 
 struct ContentView: View {
     @State private var tab = 0
+    @EnvironmentObject private var toast: ToastCenter
 
-    private let tabs: [(title: String, icon: String, filled: String)] = [
-        ("主页", "house", "house.fill"),
-        ("超级用户", "shield", "shield.fill"),
-        ("日志", "ladybug", "ladybug.fill"),
-        ("模块", "puzzlepiece.extension", "puzzlepiece.extension.fill"),
+    private let tabs: [(icon: String, filled: String, label: String)] = [
+        ("house", "house.fill", "主页"),
+        ("shield", "shield.fill", "超级用户"),
+        ("doc.text", "doc.text.fill", "日志"),
+        ("puzzlepiece.extension", "puzzlepiece.extension.fill", "模块"),
     ]
 
     var body: some View {
-        VStack(spacing: 0) {
-            Group {
-                switch tab {
-                case 0: HomeView()
-                case 1: SuperuserView()
-                case 2: LogView()
-                default: ModulesView()
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .id(tab)
-            .transition(.opacity.combined(with: .offset(y: 8)))
-            .animation(.easeInOut(duration: 0.2), value: tab)
-
-            Divider()
-            HStack {
-                ForEach(tabs.indices, id: \.self) { i in
-                    Button { withAnimation(.easeInOut(duration: 0.2)) { tab = i } } label: {
-                        VStack(spacing: 3) {
-                            Image(systemName: tab == i ? tabs[i].filled : tabs[i].icon)
-                                .font(.system(size: 22))
-                            Text(tabs[i].title)
-                                .font(.caption2)
-                        }
-                        .foregroundStyle(tab == i ? magiskBlue : labelGray)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 8)
-                        .padding(.bottom, 4)
+        ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
+                Group {
+                    switch tab {
+                    case 0: HomeView()
+                    case 1: SuperuserView(tab: $tab)
+                    case 2: LogView()
+                    default: ModulesView()
                     }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .id(tab)
+                .transition(.opacity.combined(with: .offset(y: 8)))
+                .animation(.easeInOut(duration: 0.2), value: tab)
+
+                Divider()
+                HStack {
+                    ForEach(tabs.indices, id: \.self) { i in
+                        Button { withAnimation(.easeInOut(duration: 0.2)) { tab = i } } label: {
+                            VStack(spacing: 3) {
+                                Image(systemName: tab == i ? tabs[i].filled : tabs[i].icon)
+                                    .font(.system(size: 22))
+                                Text(tabs[i].label)
+                                    .font(.system(size: 11))
+                            }
+                            .foregroundStyle(tab == i ? magiskBlue : labelGray)
+                            .frame(maxWidth: .infinity)
+                        }
+                    }
+                }
+                .padding(.top, 8)
+                .padding(.bottom, 6)
+                .background(Color.white)
             }
             .background(Color.white)
+
+            if let msg = toast.message {
+                Text(msg)
+                    .font(.system(size: 14))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 11)
+                    .background(Color.black.opacity(0.85))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 78)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .onTapGesture { toast.message = nil }
+            }
         }
-        .background(Color.white)
     }
 }
 
-// 通用页眉：左大标题，右图标
+// MARK: - 页眉
+
 struct PageHeader: View {
     let title: String
     var trailing: [String] = []
@@ -79,8 +97,8 @@ struct PageHeader: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.top, 10)
-        .padding(.bottom, 6)
+        .padding(.top, 14)
+        .padding(.bottom, 8)
     }
 }
 
@@ -89,30 +107,39 @@ struct PageHeader: View {
 struct HomeView: View {
     @State private var showBanner = true
     @State private var showSettings = false
-    @State private var showDemoAlert = false
     @State private var showInstall = false
+    @State private var showUninstall = false
     @State private var refreshSpin = 0.0
+    @EnvironmentObject private var toast: ToastCenter
 
     var body: some View {
         VStack(spacing: 0) {
             PageHeader(title: "主页", trailing: ["arrow.clockwise", "gearshape"], spin: refreshSpin) { i in
                 if i == 0 {
                     withAnimation(.easeInOut(duration: 0.6)) { refreshSpin += 360 }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) {
+                        toast.show("已是最新版本")
+                    }
                 } else { showSettings = true }
             }
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: 14) {
                     if showBanner {
-                        HStack(alignment: .center, spacing: 12) {
-                            Text("仅从官方 GitHub 页面下载 Magisk。未知来源的文件可能具有恶意行为！")
-                                .font(.system(size: 14))
-                                .foregroundStyle(.white)
-                            Spacer()
-                            Button("不再显示") {
-                                withAnimation(.easeInOut(duration: 0.3)) { showBanner = false }
+                        VStack(alignment: .leading, spacing: 10) {
+                            Button { toast.show("已打开 github.com/topjohnwu/Magisk（演示）") } label: {
+                                Text("仅从官方 GitHub 页面下载 Magisk：github.com/topjohnwu/Magisk")
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(.white)
+                                    .multilineTextAlignment(.leading)
                             }
-                                .font(.system(size: 14))
+                            HStack {
+                                Spacer()
+                                Button("不再显示") {
+                                    withAnimation(.easeInOut(duration: 0.3)) { showBanner = false }
+                                }
+                                .font(.system(size: 14, weight: .medium))
                                 .foregroundStyle(.white)
+                            }
                         }
                         .padding(16)
                         .background(bannerBlue)
@@ -121,14 +148,14 @@ struct HomeView: View {
                     }
 
                     // Magisk 卡片
-                    card {
-                        HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
                             Image("MagiskLogo")
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 40, height: 40)
                             Text("Magisk")
-                                .font(.system(size: 21, weight: .medium))
+                                .font(.system(size: 21, weight: .semibold))
                                 .foregroundStyle(magiskBlue)
                             Spacer()
                             installButton
@@ -139,21 +166,24 @@ struct HomeView: View {
                             ("Ramdisk", "是"),
                         ])
                     }
+                    .padding(16)
+                    .background(cardGray)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
 
                     // App 卡片
-                    card {
-                        HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
                             ZStack {
-                                RoundedRectangle(cornerRadius: 5)
-                                    .stroke(magiskBlue, lineWidth: 2)
-                                    .frame(width: 24, height: 38)
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(Color.black, lineWidth: 2)
+                                    .frame(width: 30, height: 40)
                                 Image(systemName: "gearshape.fill")
-                                    .font(.system(size: 13))
-                                    .foregroundStyle(magiskBlue)
+                                    .font(.system(size: 15))
+                                    .foregroundStyle(.black)
                             }
                             .frame(width: 40, height: 40)
                             Text("App")
-                                .font(.system(size: 21, weight: .medium))
+                                .font(.system(size: 21, weight: .semibold))
                                 .foregroundStyle(magiskBlue)
                             Spacer()
                             installButton
@@ -164,64 +194,81 @@ struct HomeView: View {
                             ("包名", "com.topjohnwu.magisk"),
                         ])
                     }
+                    .padding(16)
+                    .background(cardGray)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .onTapGesture { toast.show("App 已是最新版本") }
 
                     // 卸载按钮
-                    Button { showDemoAlert = true } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "trash.fill")
+                    Button { showUninstall = true } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "trash")
                             Text("卸载 Magisk")
                         }
-                        .font(.system(size: 17, weight: .medium))
+                        .font(.system(size: 15))
                         .foregroundStyle(uninstallRed)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 15)
+                        .padding(.vertical, 13)
                         .background(Color.white)
                     }
                     .overlay(
                         RoundedRectangle(cornerRadius: 10)
-                            .stroke(uninstallRed, lineWidth: 1.5)
+                            .stroke(uninstallRed, lineWidth: 1)
                     )
 
                     // 支持开发
-                    card {
+                    VStack(alignment: .leading, spacing: 10) {
                         Text("支持开发")
-                            .font(.system(size: 20, weight: .bold))
-                        Text("Magisk 将一直保持免费且开源，向开发者捐赠以表示支持。")
-                            .font(.system(size: 14))
-                            .foregroundStyle(labelGray)
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundStyle(magiskBlue)
                         HStack {
                             Spacer()
-                            Image("PatreonLogo")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(height: 26)
+                            Button { toast.show("感谢支持！已打开 Patreon（演示）") } label: {
+                                Image("PatreonLogo")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(height: 26)
+                            }
                             Spacer()
-                            Image("PayPalLogo")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(height: 26)
+                            Button { toast.show("感谢支持！已打开 PayPal（演示）") } label: {
+                                Image("PayPalLogo")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(height: 26)
+                            }
                             Spacer()
                         }
                         .padding(.top, 6)
                     }
+                    .padding(16)
+                    .background(cardGray)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
 
                     // 关注我们
-                    card {
+                    VStack(alignment: .leading, spacing: 10) {
                         Text("关注我们")
-                            .font(.system(size: 20, weight: .bold))
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundStyle(magiskBlue)
                         HStack(spacing: 18) {
                             Text("@topjohnwu")
                                 .font(.system(size: 15))
-                            Image("TwitterLogo")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(height: 24)
-                            Image("GitHubLogo")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(height: 24)
+                            Button { toast.show("已打开 Twitter @topjohnwu（演示）") } label: {
+                                Image("TwitterLogo")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(height: 24)
+                            }
+                            Button { toast.show("已打开 GitHub topjohnwu（演示）") } label: {
+                                Image("GitHubLogo")
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(height: 24)
+                            }
                         }
                     }
+                    .padding(16)
+                    .background(cardGray)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -230,11 +277,7 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .sheet(isPresented: $showInstall) { InstallView() }
-        .alert("演示 UI", isPresented: $showDemoAlert) {
-            Button("好", role: .cancel) {}
-        } message: {
-            Text("这是仿 Magisk 界面的演示，没有实际功能。")
-        }
+        .sheet(isPresented: $showUninstall) { UninstallView() }
     }
 
     private var installButton: some View {
@@ -265,23 +308,21 @@ struct HomeView: View {
         }
         .padding(.leading, 52)
     }
-
-    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12) { content() }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .background(cardGray)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-    }
 }
 
-// MARK: - 安装（演示进度）
+// MARK: - 安装流程
 
 struct InstallView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var toast: ToastCenter
+    @State private var step = 0 // 0 选项 1 安装中 2 完成
+    @State private var method = 0
+    @State private var keepVerity = false
+    @State private var recoveryMode = false
     @State private var progress = 0.0
     @State private var shownLines = 0
 
+    private let methods = ["直接安装（推荐）", "修补文件", "安装到未使用的插槽（OTA 后）"]
     private let lines = [
         "********************",
         "Magisk 30.7 Installer",
@@ -299,40 +340,174 @@ struct InstallView: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 16) {
-                ProgressView(value: progress)
-                    .tint(magiskBlue)
-                Text(progress < 1 ? "正在安装… \(Int(progress * 100))%" : "安装完成（演示）")
-                    .font(.system(size: 15, weight: .medium))
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(Array(lines.prefix(shownLines).enumerated()), id: \.offset) { _, line in
-                            Text(line)
-                                .font(.system(size: 12, design: .monospaced))
-                                .transition(.opacity)
+                if step == 0 {
+                    Text("选项")
+                        .font(.system(size: 17, weight: .semibold))
+                    Toggle("保留 AVB 2.0/dm-verity", isOn: $keepVerity)
+                    Toggle("恢复模式", isOn: $recoveryMode)
+                    Text("修补方法")
+                        .font(.system(size: 17, weight: .semibold))
+                        .padding(.top, 8)
+                    ForEach(methods.indices, id: \.self) { i in
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.15)) { method = i }
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: method == i ? "largecircle.fill.circle" : "circle")
+                                    .foregroundStyle(method == i ? magiskBlue : labelGray)
+                                Text(methods[i])
+                                    .foregroundStyle(.black)
+                                Spacer()
+                            }
+                            .padding(.vertical, 6)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Spacer()
-                Button(progress < 1 ? "请稍候" : "完成") { dismiss() }
-                    .disabled(progress < 1)
+                    Spacer()
+                    Button("下一步") {
+                        withAnimation(.easeInOut(duration: 0.25)) { step = 1 }
+                        startInstall()
+                    }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 13)
-                    .background(progress < 1 ? Color.gray.opacity(0.3) : magiskBlue)
+                    .background(magiskBlue)
                     .foregroundStyle(.white)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
+                } else {
+                    ProgressView(value: progress)
+                        .tint(magiskBlue)
+                    Text(step == 1 ? "正在安装… \(Int(progress * 100))%" : "安装成功")
+                        .font(.system(size: 15, weight: .medium))
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(Array(lines.prefix(shownLines).enumerated()), id: \.offset) { _, line in
+                                Text(line)
+                                    .font(.system(size: 12, design: .monospaced))
+                                    .transition(.opacity)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    Spacer()
+                    if step == 2 {
+                        Text("重启设备后生效（演示）")
+                            .font(.system(size: 14))
+                            .foregroundStyle(labelGray)
+                        HStack(spacing: 12) {
+                            Button("稍后") { dismiss() }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(magiskBlue, lineWidth: 1))
+                                .foregroundStyle(magiskBlue)
+                            Button("重启") {
+                                dismiss()
+                                toast.show("正在重启…（演示）")
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(magiskBlue)
+                            .foregroundStyle(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                    }
+                }
             }
             .padding(20)
             .navigationTitle("安装")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear {
-                withAnimation(.linear(duration: 3.2)) { progress = 1 }
-                for i in lines.indices {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.28) {
-                        withAnimation(.easeIn(duration: 0.15)) { shownLines = i + 1 }
-                    }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("关闭") { dismiss() }
                 }
             }
+        }
+    }
+
+    private func startInstall() {
+        withAnimation(.linear(duration: 3.2)) { progress = 1 }
+        for i in lines.indices {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.28) {
+                withAnimation(.easeIn(duration: 0.15)) { shownLines = i + 1 }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.3) {
+            withAnimation(.easeInOut(duration: 0.25)) { step = 2 }
+        }
+    }
+}
+
+// MARK: - 卸载流程
+
+struct UninstallView: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var toast: ToastCenter
+    @State private var step = 0 // 0 确认 1 卸载中 2 完成
+    @State private var progress = 0.0
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                if step == 0 {
+                    Text("卸载 Magisk")
+                        .font(.system(size: 18, weight: .semibold))
+                    Text("选择卸载方式：完全卸载将恢复原厂镜像并删除所有模块和数据；恢复镜像仅还原 boot 镜像。")
+                        .font(.system(size: 14))
+                        .foregroundStyle(labelGray)
+                    Button { startUninstall() } label: {
+                        Text("完全卸载")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(uninstallRed)
+                            .foregroundStyle(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
+                    Button { startUninstall() } label: {
+                        Text("恢复镜像")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(uninstallRed, lineWidth: 1))
+                            .foregroundStyle(uninstallRed)
+                    }
+                    Spacer()
+                } else if step == 1 {
+                    ProgressView(value: progress)
+                        .tint(uninstallRed)
+                    Text("正在卸载… \(Int(progress * 100))%")
+                        .font(.system(size: 15, weight: .medium))
+                    Spacer()
+                } else {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 44))
+                        .foregroundStyle(.green)
+                    Text("卸载完成（演示）")
+                        .font(.system(size: 17, weight: .semibold))
+                    Text("重启设备后生效。")
+                        .foregroundStyle(labelGray)
+                    Spacer()
+                    Button("完成") { dismiss() }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .background(magiskBlue)
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                }
+            }
+            .padding(20)
+            .navigationTitle("卸载")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("关闭") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func startUninstall() {
+        withAnimation(.easeInOut(duration: 0.25)) { step = 1 }
+        withAnimation(.linear(duration: 2.2)) { progress = 1 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.3) {
+            withAnimation(.easeInOut(duration: 0.25)) { step = 2 }
+            toast.show("Magisk 已卸载（演示）")
         }
     }
 }
