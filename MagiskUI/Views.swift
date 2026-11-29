@@ -3,41 +3,96 @@ import SwiftUI
 // MARK: - 超级用户
 
 struct SuperuserView: View {
-    @State private var apps: [(name: String, pkg: String, color: Color, on: Bool)] = [
-        ("[SharedUser] Termux user", "com.termux:10200", .black, true),
-        ("Aurora Store", "com.aurora.store", .purple, true),
-        ("Shizuku", "moe.shizuku.privileged.api", .blue, true),
-        ("MT 管理器", "bin.mt.plus", .orange, true),
-        ("Scene5", "com.omarea.vtools", .teal, false),
-        ("Icebox", "com.catchingnow.icebox", .indigo, false),
+    struct SUApp: Identifiable {
+        let id = UUID()
+        var name: String
+        var pkg: String
+        var color: Color
+        var on: Bool
+        var notify: Bool = true
+    }
+
+    @State private var apps: [SUApp] = [
+        SUApp(name: "[SharedUser] Termux user", pkg: "com.termux:10200", color: .black, on: true),
+        SUApp(name: "Aurora Store", pkg: "com.aurora.store", color: .purple, on: true),
+        SUApp(name: "Shizuku", pkg: "moe.shizuku.privileged.api", color: .blue, on: true),
+        SUApp(name: "MT 管理器", pkg: "bin.mt.plus", color: .orange, on: true),
+        SUApp(name: "Scene5", pkg: "com.omarea.vtools", color: .teal, on: false),
+        SUApp(name: "Icebox", pkg: "com.catchingnow.icebox", color: .indigo, on: false),
     ]
+    @State private var expanded: UUID? = nil
+    @State private var showDemoAlert = false
 
     var body: some View {
         VStack(spacing: 0) {
             PageHeader(title: "超级用户")
             ScrollView {
                 VStack(spacing: 12) {
-                    ForEach(apps.indices, id: \.self) { i in
-                        HStack(spacing: 14) {
-                            Circle()
-                                .fill(apps[i].color)
-                                .frame(width: 46, height: 46)
-                                .overlay(
-                                    Text(String(apps[i].name.prefix(1)))
-                                        .foregroundStyle(.white)
-                                        .font(.system(size: 19, weight: .semibold))
-                                )
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(apps[i].name)
-                                    .font(.system(size: 16, weight: .medium))
-                                Text(apps[i].pkg)
-                                    .font(.system(size: 12))
+                    ForEach($apps) { $app in
+                        VStack(spacing: 0) {
+                            HStack(spacing: 14) {
+                                Circle()
+                                    .fill(app.color)
+                                    .frame(width: 46, height: 46)
+                                    .overlay(
+                                        Text(String(app.name.prefix(1)))
+                                            .foregroundStyle(.white)
+                                            .font(.system(size: 19, weight: .semibold))
+                                    )
+                                    .opacity(app.on ? 1 : 0.45)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(app.name)
+                                        .font(.system(size: 16, weight: .medium))
+                                        .opacity(app.on ? 1 : 0.55)
+                                    Text(app.pkg)
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(labelGray)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.down")
+                                    .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(labelGray)
+                                    .rotationEffect(.degrees(expanded == app.id ? 180 : 0))
+                                Toggle("", isOn: $app.on.animation(.easeInOut(duration: 0.2)))
+                                    .labelsHidden()
+                                    .tint(magiskBlue)
                             }
-                            Spacer()
-                            Toggle("", isOn: $apps[i].on)
-                                .labelsHidden()
-                                .tint(magiskBlue)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                withAnimation(.easeInOut(duration: 0.25)) {
+                                    expanded = expanded == app.id ? nil : app.id
+                                }
+                            }
+
+                            if expanded == app.id {
+                                Divider().padding(.vertical, 10)
+                                HStack {
+                                    Text("通知")
+                                        .font(.system(size: 14))
+                                    Spacer()
+                                    Toggle("", isOn: $app.notify)
+                                        .labelsHidden()
+                                        .tint(magiskBlue)
+                                }
+                                HStack(spacing: 10) {
+                                    Button { showDemoAlert = true } label: {
+                                        Text("日志")
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 8)
+                                    }
+                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(magiskBlue, lineWidth: 1))
+                                    .foregroundStyle(magiskBlue)
+                                    Button { showDemoAlert = true } label: {
+                                        Text("撤销")
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 8)
+                                    }
+                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(uninstallRed, lineWidth: 1))
+                                    .foregroundStyle(uninstallRed)
+                                }
+                                .font(.system(size: 14))
+                                .padding(.top, 10)
+                            }
                         }
                         .padding(16)
                         .background(cardGray)
@@ -46,7 +101,13 @@ struct SuperuserView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
+                .padding(.bottom, 20)
             }
+        }
+        .alert("演示 UI", isPresented: $showDemoAlert) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text("这是仿 Magisk 界面的演示，没有实际功能。")
         }
     }
 }
@@ -56,6 +117,8 @@ struct SuperuserView: View {
 struct LogView: View {
     @State private var tab = 0
     @State private var showDemoAlert = false
+    @State private var openGroups: Set<Int> = [0]
+    @Namespace private var tabNS
 
     private let magiskLog = [
         "11-29 22:47:01.123  1024  1024 I Magisk  : Magisk 30.7 (30700) daemon started",
@@ -72,12 +135,22 @@ struct LogView: View {
         "11-29 22:47:03.334  1024  1024 I Magisk  : * All done",
     ]
 
-    private let suLog: [(app: String, action: String, time: String)] = [
-        ("Termux", "Grant", "22:48:10"),
-        ("Aurora Store", "Grant", "22:48:12"),
-        ("Shizuku", "Grant", "22:48:15"),
-        ("Unknown App", "Deny", "22:48:20"),
-        ("MT 管理器", "Grant", "22:48:25"),
+    private let suGroups: [(date: String, entries: [(app: String, action: String, time: String)])] = [
+        ("2026年11月29日", [
+            ("Termux", "Grant", "22:48:10"),
+            ("Aurora Store", "Grant", "22:48:12"),
+            ("Shizuku", "Grant", "22:48:15"),
+            ("Unknown App", "Deny", "22:48:20"),
+            ("MT 管理器", "Grant", "22:48:25"),
+        ]),
+        ("2026年11月28日", [
+            ("Termux", "Grant", "09:12:03"),
+            ("Scene5", "Deny", "09:15:44"),
+            ("Shizuku", "Grant", "21:03:17"),
+        ]),
+        ("2026年11月27日", [
+            ("Aurora Store", "Grant", "18:40:52"),
+        ]),
     ]
 
     var body: some View {
@@ -85,17 +158,25 @@ struct LogView: View {
             PageHeader(title: "日志", trailing: ["square.and.arrow.down"]) { _ in
                 showDemoAlert = true
             }
-            // 文字页签
+            // 文字页签（下划线滑动动画）
             HStack(spacing: 0) {
                 ForEach(["Magisk", "超级用户"].indices, id: \.self) { i in
-                    Button { tab = i } label: {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.25)) { tab = i }
+                    } label: {
                         VStack(spacing: 8) {
                             Text(["Magisk", "超级用户"][i])
                                 .font(.system(size: 15, weight: tab == i ? .semibold : .regular))
                                 .foregroundStyle(tab == i ? magiskBlue : labelGray)
-                            Rectangle()
-                                .fill(tab == i ? magiskBlue : Color.clear)
-                                .frame(height: 2)
+                            ZStack {
+                                Rectangle().fill(Color.clear).frame(height: 2)
+                                if tab == i {
+                                    Rectangle()
+                                        .fill(magiskBlue)
+                                        .frame(height: 2)
+                                        .matchedGeometryEffect(id: "logtab", in: tabNS)
+                                }
+                            }
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -114,29 +195,51 @@ struct LogView: View {
                         }
                     }
                     .padding(16)
+                    .transition(.opacity)
                 } else {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("2026年11月29日")
-                            .font(.system(size: 15, weight: .semibold))
-                        ForEach(suLog, id: \.time) { e in
-                            HStack {
-                                Text(e.app)
-                                Spacer()
-                                Text(e.action)
-                                    .foregroundStyle(e.action == "Grant" ? magiskBlue : uninstallRed)
-                                Text(e.time)
-                                    .foregroundStyle(labelGray)
-                                    .font(.system(size: 12))
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(suGroups.indices, id: \.self) { g in
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Text(suGroups[g].date)
+                                        .font(.system(size: 15, weight: .semibold))
+                                    Spacer()
+                                    Image(systemName: "chevron.down")
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(labelGray)
+                                        .rotationEffect(.degrees(openGroups.contains(g) ? 180 : 0))
+                                }
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    withAnimation(.easeInOut(duration: 0.25)) {
+                                        if openGroups.contains(g) { openGroups.remove(g) } else { openGroups.insert(g) }
+                                    }
+                                }
+                                if openGroups.contains(g) {
+                                    ForEach(suGroups[g].entries, id: \.time) { e in
+                                        HStack {
+                                            Text(e.app)
+                                            Spacer()
+                                            Text(e.action)
+                                                .foregroundStyle(e.action == "Grant" ? magiskBlue : uninstallRed)
+                                            Text(e.time)
+                                                .foregroundStyle(labelGray)
+                                                .font(.system(size: 12))
+                                        }
+                                        .font(.system(size: 14))
+                                        .padding(12)
+                                        .background(cardGray)
+                                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    }
+                                }
                             }
-                            .font(.system(size: 14))
-                            .padding(12)
-                            .background(cardGray)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
                         }
                     }
                     .padding(16)
+                    .transition(.opacity)
                 }
             }
+            .animation(.easeInOut(duration: 0.2), value: tab)
         }
         .alert("演示 UI", isPresented: $showDemoAlert) {
             Button("好", role: .cancel) {}
@@ -149,23 +252,63 @@ struct LogView: View {
 // MARK: - 模块
 
 struct ModulesView: View {
-    @State private var modules: [(name: String, version: String, author: String, desc: String, on: Bool)] = [
-        ("Riru", "v26.1.3.r513.8e95115fd4", "Rikka, yujincheng08",
-         "Inject into zygote and run codes from \"Riru\" modules in apps or the system server. Support modules using Riru API v24+.", true),
-        ("Shamiko", "v1.2.5", "LSPosed Developers",
-         "Hide Magisk / root from apps. Works with DenyList disabled.", true),
-        ("Play Integrity Fix", "v18.2", "chiteroman",
-         "Fix Play Integrity verdicts on devices with custom ROMs.", true),
-        ("Zygisk - LSPosed", "v1.10.2", "LSPosed Developers",
-         "A Riru / Zygisk module trying to provide an ART hooking framework.", false),
+    struct Module: Identifiable {
+        let id = UUID()
+        var name: String
+        var version: String
+        var author: String
+        var desc: String
+        var on: Bool
+        var removed: Bool = false
+    }
+
+    @State private var modules: [Module] = [
+        Module(name: "Riru", version: "v26.1.3.r513.8e95115fd4", author: "Rikka, yujincheng08",
+               desc: "Inject into zygote and run codes from \"Riru\" modules in apps or the system server. Support modules using Riru API v24+.", on: true),
+        Module(name: "Shamiko", version: "v1.2.5", author: "LSPosed Developers",
+               desc: "Hide Magisk / root from apps. Works with DenyList disabled.", on: true),
+        Module(name: "Play Integrity Fix", version: "v18.2", author: "chiteroman",
+               desc: "Fix Play Integrity verdicts on devices with custom ROMs.", on: true),
+        Module(name: "Zygisk - LSPosed", version: "v1.10.2", author: "LSPosed Developers",
+               desc: "A Riru / Zygisk module trying to provide an ART hooking framework.", on: false),
     ]
+    @State private var expanded: UUID? = nil
+    @State private var searching = false
+    @State private var query = ""
     @State private var showDemoAlert = false
+
+    private var filtered: [Module] {
+        query.isEmpty ? modules : modules.filter { $0.name.localizedCaseInsensitiveContains(query) }
+    }
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             VStack(spacing: 0) {
                 PageHeader(title: "模块", trailing: ["cylinder.split.1x2"]) { _ in
                     showDemoAlert = true
+                }
+                if searching {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(labelGray)
+                        TextField("搜索模块", text: $query)
+                            .font(.system(size: 15))
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                searching = false
+                                query = ""
+                            }
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(labelGray)
+                        }
+                    }
+                    .padding(10)
+                    .background(cardGray)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .transition(.move(edge: .top).combined(with: .opacity))
                 }
                 ScrollView {
                     VStack(spacing: 14) {
@@ -190,39 +333,8 @@ struct ModulesView: View {
                             .foregroundStyle(magiskBlue)
                             .frame(maxWidth: .infinity, alignment: .leading)
 
-                        ForEach(modules.indices, id: \.self) { i in
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack(alignment: .top) {
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(modules[i].name)
-                                            .font(.system(size: 16, weight: .semibold))
-                                        Text("\(modules[i].version)，作者 \(modules[i].author)")
-                                            .font(.system(size: 12))
-                                            .foregroundStyle(labelGray)
-                                    }
-                                    Spacer()
-                                    Toggle("", isOn: $modules[i].on)
-                                        .labelsHidden()
-                                        .tint(magiskBlue)
-                                }
-                                Text(modules[i].desc)
-                                    .font(.system(size: 14))
-                                    .foregroundStyle(labelGray)
-                                HStack {
-                                    Spacer()
-                                    Button { showDemoAlert = true } label: {
-                                        HStack(spacing: 4) {
-                                            Text("移除")
-                                            Image(systemName: "trash")
-                                        }
-                                        .font(.system(size: 14))
-                                        .foregroundStyle(labelGray)
-                                    }
-                                }
-                            }
-                            .padding(16)
-                            .background(cardGray)
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                        ForEach(filtered) { m in
+                            moduleCard(m)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -231,21 +343,85 @@ struct ModulesView: View {
                 }
             }
             // 搜索悬浮按钮
-            Button { showDemoAlert = true } label: {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(magiskBlue)
-                    .frame(width: 56, height: 56)
-                    .background(Color.white)
-                    .clipShape(Circle())
-                    .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
+            if !searching {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { searching = true }
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(magiskBlue)
+                        .frame(width: 56, height: 56)
+                        .background(Color.white)
+                        .clipShape(Circle())
+                        .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
+                }
+                .padding(20)
+                .transition(.scale.combined(with: .opacity))
             }
-            .padding(20)
         }
         .alert("演示 UI", isPresented: $showDemoAlert) {
             Button("好", role: .cancel) {}
         } message: {
             Text("这是仿 Magisk 界面的演示，没有实际功能。")
+        }
+    }
+
+    private func moduleCard(_ m: Module) -> some View {
+        let idx = modules.firstIndex { $0.id == m.id }!
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(m.name)
+                        .font(.system(size: 16, weight: .semibold))
+                    Text("\(m.version)，作者 \(m.author)")
+                        .font(.system(size: 12))
+                        .foregroundStyle(labelGray)
+                }
+                Spacer()
+                Toggle("", isOn: $modules[idx].on.animation(.easeInOut(duration: 0.2)))
+                    .labelsHidden()
+                    .tint(magiskBlue)
+            }
+            if m.removed {
+                Text("模块将在下次重启时移除")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(uninstallRed)
+            } else if !m.on {
+                Text("模块已禁用")
+                    .font(.system(size: 13))
+                    .foregroundStyle(labelGray)
+            }
+            if expanded == m.id {
+                Text(m.desc)
+                    .font(.system(size: 14))
+                    .foregroundStyle(labelGray)
+                    .transition(.opacity)
+            }
+            HStack {
+                Spacer()
+                Button {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        modules[idx].removed.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(m.removed ? "恢复" : "移除")
+                        Image(systemName: m.removed ? "arrow.uturn.backward" : "trash")
+                    }
+                    .font(.system(size: 14))
+                    .foregroundStyle(m.removed ? magiskBlue : labelGray)
+                }
+            }
+        }
+        .padding(16)
+        .background(cardGray)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .opacity(m.on || m.removed ? 1 : 0.6)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                expanded = expanded == m.id ? nil : m.id
+            }
         }
     }
 }
@@ -263,23 +439,23 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section("通用") {
-                    row("自定义通道", "稳定版")
-                    row("更新通道", "稳定版")
-                    Toggle("检查更新", isOn: $checkUpdate)
+                    row(icon: "arrow.triangle.branch", color: .blue, "自定义通道", "稳定版")
+                    row(icon: "arrow.up.circle", color: .green, "更新通道", "稳定版")
+                    toggleRow(icon: "bell.badge", color: .orange, "检查更新", $checkUpdate)
                 }
                 Section("Magisk") {
-                    Toggle("Zygisk", isOn: $zygisk)
-                    Toggle("遵循拒绝列表", isOn: $denylist)
-                    row("配置拒绝列表", "")
+                    toggleRow(icon: "bolt.fill", color: .purple, "Zygisk", $zygisk)
+                    toggleRow(icon: "list.bullet.rectangle", color: .teal, "遵循拒绝列表", $denylist)
+                    row(icon: "slider.horizontal.3", color: .indigo, "配置拒绝列表", "")
                 }
                 Section("应用") {
-                    Toggle("隐藏 Magisk 应用", isOn: $hideApp)
-                    row("主题", "跟随系统")
-                    row("语言", "简体中文")
+                    toggleRow(icon: "eye.slash", color: .gray, "隐藏 Magisk 应用", $hideApp)
+                    row(icon: "paintbrush", color: .pink, "主题", "跟随系统")
+                    row(icon: "globe", color: .cyan, "语言", "简体中文")
                 }
                 Section("关于") {
-                    row("版本", "30.7 (30700)")
-                    row("开发者", "topjohnwu")
+                    row(icon: "info.circle", color: .blue, "版本", "30.7 (30700)")
+                    row(icon: "person", color: .brown, "开发者", "topjohnwu")
                 }
             }
             .navigationTitle("设置")
@@ -292,8 +468,18 @@ struct SettingsView: View {
         }
     }
 
-    private func row(_ title: String, _ value: String) -> some View {
-        HStack {
+    private func iconBadge(_ icon: String, _ color: Color) -> some View {
+        Image(systemName: icon)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 28, height: 28)
+            .background(color)
+            .clipShape(RoundedRectangle(cornerRadius: 7))
+    }
+
+    private func row(icon: String, color: Color, _ title: String, _ value: String) -> some View {
+        HStack(spacing: 12) {
+            iconBadge(icon, color)
             Text(title)
             Spacer()
             if !value.isEmpty {
@@ -302,6 +488,17 @@ struct SettingsView: View {
             Image(systemName: "chevron.right")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    private func toggleRow(icon: String, color: Color, _ title: String, _ isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 12) {
+            iconBadge(icon, color)
+            Text(title)
+            Spacer()
+            Toggle("", isOn: isOn)
+                .labelsHidden()
+                .tint(magiskBlue)
         }
     }
 }
