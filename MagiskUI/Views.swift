@@ -82,7 +82,7 @@ struct SuperuserView: View {
                                     Toggle("", isOn: $app.notify)
                                         .labelsHidden()
                                         .tint(magiskBlue)
-                                        .onChange(of: app.notify) { _, v in
+                                        .onChange(of: app.notify) { v in
                                             toast.show(v ? "已开启通知" : "已关闭通知")
                                         }
                                 }
@@ -748,7 +748,7 @@ struct SettingsView: View {
             Toggle("", isOn: isOn)
                 .labelsHidden()
                 .tint(magiskBlue)
-                .onChange(of: isOn.wrappedValue) { _, v in
+                .onChange(of: isOn.wrappedValue) { v in
                     toast.show("\(title) 已\(v ? "开启" : "关闭")，重启后生效")
                 }
         }
